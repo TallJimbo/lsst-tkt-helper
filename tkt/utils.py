@@ -28,6 +28,7 @@ __all__ = ("format_dict", "read_json_file", "write_json_file")
 
 import json
 import logging
+import os
 from typing import Any
 
 import json5  # used to read to allow trailling commas, never to write.
@@ -71,7 +72,11 @@ def format_dict[T: Any](value: T, **kwargs: Any) -> T:
 
 
 def read_json_file(
-    filename: str, *, target: dict[str, Any] | None = None, warn_on_conflict: bool = True
+    filename: str,
+    *,
+    target: dict[str, Any] | None = None,
+    warn_on_conflict: bool = True,
+    allow_empty: bool = False,
 ) -> dict[str, Any]:
     """Read JSON data from the file with the given name.
 
@@ -84,9 +89,19 @@ def read_json_file(
         precedence to the loaded data and warning about differences.
     warn_on_conflict
         Whether to warn if a conflict is seen.
+    allow_empty
+        Treat a file with nothing but whitespace in it as having no data,
+        for files whose contents tkt can regenerate from its own defaults.
     """
     with open(filename) as stream:
-        data = json5.load(stream)
+        text = stream.read()
+    if not text.strip():
+        if not allow_empty:
+            raise ValueError(f"{filename} is empty, which is not valid JSON.")
+        logging.warning(f"{filename} is empty; using tkt's defaults instead.")
+        data: dict[str, Any] = {}
+    else:
+        data = json5.loads(text)
     if target is not None:
         _merge(target, data, context=filename if warn_on_conflict else None)
         return target
@@ -95,6 +110,13 @@ def read_json_file(
 
 
 def write_json_file(data: dict[str, Any], filename: str) -> None:
-    """Write JSON data to the file with the given name."""
-    with open(filename, "w") as stream:
-        json.dump(data, stream, indent=2)
+    """Write JSON data to the file with the given name.
+
+    The destination is replaced atomically, so a writer that fails or is
+    killed partway through cannot leave a truncated config behind.
+    """
+    text = json.dumps(data, indent=2)
+    tmp_filename = f"{filename}.tmp"
+    with open(tmp_filename, "w") as stream:
+        stream.write(text)
+    os.replace(tmp_filename, filename)

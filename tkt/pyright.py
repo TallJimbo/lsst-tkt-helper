@@ -63,7 +63,7 @@ class Pyright(Tool):
         workspace_filename = os.path.join(directory, "pyrightconfig.json")
         config = copy.deepcopy(self._base)
         if os.path.exists(workspace_filename):
-            config = read_json_file(workspace_filename, target=config)
+            config = read_json_file(workspace_filename, target=config, allow_empty=True)
         write_json_file(config, workspace_filename)
         for package in packages:
             package_config = self._packages.get(package)
@@ -71,7 +71,9 @@ class Pyright(Tool):
             if package_config is not None:
                 package_config = copy.deepcopy(package_config)
                 if os.path.exists(package_config_filename):
-                    package_config = read_json_file(package_config_filename, target=package_config)
+                    package_config = read_json_file(
+                        package_config_filename, target=package_config, allow_empty=True
+                    )
                 write_json_file(package_config, package_config_filename)
             elif os.path.exists(package_config_filename):
                 logging.warning(

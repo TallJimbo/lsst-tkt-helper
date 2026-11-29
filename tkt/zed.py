@@ -67,7 +67,7 @@ class Zed(Tool):
         workspace_filename = os.path.join(directory, ".zed", "settings.json")
         config = copy.deepcopy(self._base)
         if os.path.exists(workspace_filename):
-            config = read_json_file(workspace_filename, target=config)
+            config = read_json_file(workspace_filename, target=config, allow_empty=True)
         if config:
             os.makedirs(os.path.join(directory, ".zed"), exist_ok=True)
             write_json_file(config, workspace_filename)
@@ -79,7 +79,9 @@ class Zed(Tool):
                 os.makedirs(os.path.join(directory, package, ".zed"), exist_ok=True)
             if package_config is not None:
                 if os.path.exists(package_config_filename):
-                    package_config = read_json_file(package_config_filename, target=package_config)
+                    package_config = read_json_file(
+                        package_config_filename, target=package_config, allow_empty=True
+                    )
                 write_json_file(package_config, package_config_filename)
             elif os.path.exists(package_config_filename):
                 logging.warning(
